@@ -3,7 +3,7 @@
   "version": "0.1.0-review.0",
   "private": false,
   "license": "Apache-2.0",
-  "description": "Standalone iOS device farm with registration, streaming, scheduling, plugins, and TikTok automation",
+  "description": "iPhone group-control TikTok publishing platform, improved from Git-Agni/prod-FARM-IOS-Core: device registration, live streaming, batch publishing, scheduling, plugins, and TikTok automation",
   "files": [
     "src",
     "static",

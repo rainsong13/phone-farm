@@ -1,6 +1,6 @@
 # Architecture — what does what
 
-Phone Farm iOS is four cooperating processes over one PostgreSQL database and a
+Phone Farm iOS — an iPhone group-control TikTok publishing platform, improved from Git-Agni/prod-FARM-IOS-Core — is four cooperating processes over one PostgreSQL database and a
 few local state files. There is no client framework: the dashboard is
 server‑rendered HTML with HTMX, and live video is MJPEG, not WebSockets.
 

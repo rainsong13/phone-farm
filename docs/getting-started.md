@@ -1,6 +1,6 @@
 # Getting started
 
-Phone Farm iOS drives physical iPhones from a local dashboard: guided device
+Phone Farm iOS is an iPhone group-control (multi-device) TikTok publishing platform, improved from Git-Agni/prod-FARM-IOS-Core. It drives physical iPhones from a local dashboard: guided device
 registration, a live screen with remote tap/swipe, and a PostgreSQL‑backed
 scheduler that runs versioned automation tasks (a TikTok plugin ships built‑in).
 
