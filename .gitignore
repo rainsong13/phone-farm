@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+static/dashboard/assets/
+static/assets/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+devices.json
+
+# Local runtime, data, and caches
+.appium2/
+.runtime/
+.local/
+.postgres-data/
+.scheduler-data/
+.wda/
+
+# Logs
+*.log
+
+# OS
+.DS_Store

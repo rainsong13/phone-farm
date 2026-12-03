@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>任务 · iOS Farm</title>
+    <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true"></div>
+    <div class="brand-copy"><span class="brand-name">iOS Farm</span><span class="brand-sub">TikTok 运营台</span></div>
+  </div>
+  <nav class="nav" aria-label="主导航">
+      <a class="nav-item" href="/"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-i-grid"></use></svg> 监控</a>
+      <a class="nav-item" href="/publish"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-i-upload"></use></svg> 发布</a>
+      <a class="nav-item active" href="/tasks"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-i-list"></use></svg> 任务<span class="count" id="nav-task-count">–</span></a>
+      <a class="nav-item" href="/devices"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-i-phone"></use></svg> 设备<span class="count" id="nav-device-count">–</span></a>
+  </nav>
+  <div class="sidebar-foot">
+    <div class="health-card">
+      <div class="health-head"><span class="dot ok"></span>本地控制台</div>
+      <div class="health-rows">
+        <div class="health-row"><span>WDA / 投屏</span><b>就绪</b></div>
+        <div class="health-row"><span>调度队列</span><b id="health-queue">空闲</b></div>
+        <div class="health-row"><span>设备</span><b id="health-devices">–</b></div>
+      </div>
+    </div>
+    <div class="user"><div class="avatar">A</div><div class="user-copy"><b>本地用户</b><span>本机 · 管理员</span></div></div>
+  </div>
+</aside>
+<div class="app">
+  <header class="topbar">
+    <div class="crumbs"><span>运营</span><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-chev-r"></use></svg><span class="current"><b>任务</b></span></div>
+    <div class="topbar-right">
+      <span class="env-pill" id="env-status"><span class="dot ok"></span>本地运行</span>
+      <span class="build-tag">v0.1</span>
+      __AUTH_NAV__
+    </div>
+  </header>
+  <main class="main">
+    <div class="page-head">
+      <div><span class="eyebrow">发布历史</span><h1>任务</h1><p class="sub">按批次查看每一台设备的执行结果、耗时和日志，失败可单独重试。</p></div>
+      <div class="head-actions">
+        <button class="btn btn-subtle" id="refresh-tasks"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-refresh"></use></svg>刷新</button>
+      </div>
+    </div>
+
+    <section class="card">
+      <div class="card-head">
+        <div class="left section-head" style="margin:0"><h2>全部批次</h2><span class="count-badge" id="task-count">–</span></div>
+        <div class="filters" id="task-filters">
+          <button class="chip on" data-status="">全部</button>
+          <button class="chip" data-status="running">运行中</button>
+          <button class="chip" data-status="failed">失败</button>
+          <button class="chip" data-status="succeeded">成功</button>
+          <input class="input" id="task-search" type="search" placeholder="搜索设备 / 文案" style="width:190px;height:28px;padding:0 9px;font-size:11px">
+        </div>
+      </div>
+      <div class="table-wrap"><div class="table-scroll">
+        <table class="tasks">
+          <thead><tr><th>批次 / 时间</th><th>设备</th><th>内容</th><th>账号</th><th>状态</th><th>耗时</th><th style="text-align:right">操作</th></tr></thead>
+          <tbody id="task-rows"><tr><td colspan="7" class="muted">正在加载任务…</td></tr></tbody>
+        </table>
+      </div></div>
+      <div class="pager"><span id="task-pager">–</span></div>
+    </section>
+  </main>
+  <footer class="app-footer">__FOOTER__</footer>
+</div>
+    <script type="module" src="/assets/tasks.js"></script>
+</body>
+</html>

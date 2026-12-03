@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>添加手机 · iOS Farm</title>
+    <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true"></div>
+    <div class="brand-copy"><span class="brand-name">iOS Farm</span><span class="brand-sub">TikTok 运营台</span></div>
+  </div>
+  <nav class="nav" aria-label="主导航">
+    <a class="nav-item" href="/"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-grid"></use></svg> 监控</a>
+    <a class="nav-item" href="/publish"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-upload"></use></svg> 发布</a>
+    <a class="nav-item" href="/tasks"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-list"></use></svg> 任务</a>
+    <a class="nav-item active" href="/devices"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-phone"></use></svg> 设备</a>
+  </nav>
+  <div class="sidebar-foot">
+    <div class="health-card">
+      <div class="health-head"><span class="dot ok"></span>本地控制台</div>
+      <div class="health-rows"><div class="health-row"><span>设备注册</span><b>向导</b></div></div>
+    </div>
+    <div class="user"><div class="avatar">A</div><div class="user-copy"><b>本地用户</b><span>本机 · 管理员</span></div></div>
+  </div>
+</aside>
+<div class="app">
+  <header class="topbar">
+    <div class="crumbs"><span>运营</span><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-chev-r"></use></svg><a href="/devices" style="color:inherit">设备</a><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-chev-r"></use></svg><span class="current"><b>添加手机</b></span></div>
+    <div class="topbar-right">
+      <span class="env-pill" id="env-status"><span class="dot ok"></span>本地运行</span>
+      <span class="build-tag">v0.1</span>
+      __AUTH_NAV__
+    </div>
+  </header>
+  <main class="main">
+<div class="registration-shell">
+        <header class="page-header">
+            <div><span class="eyebrow">配置向导</span><h1>添加手机</h1><p>请保持手机连接并解锁。保存前会重新检查所有必要条件。</p></div>
+        </header>
+
+        <section class="registration-panel" id="candidate-panel">
+            <div class="section-heading"><div><span class="eyebrow">第 1 步</span><h2>连接尚未添加的手机</h2></div><button class="button secondary" id="refresh-candidates" type="button">重新检测</button></div>
+            <p>用 USB 连接并解锁手机，在手机上选择<strong>信任此电脑</strong>。如果尚未开启开发者模式，先在 Xcode 中配对手机，相关设置才会出现。</p>
+            <div id="candidate-list" class="candidate-list" aria-live="polite">正在检测已连接设备…</div>
+        </section>
+
+        <section class="registration-panel" id="registration-panel" hidden>
+            <div class="section-heading"><div><span class="eyebrow">配置检查</span><h2 id="registration-title">手机</h2></div><span id="registration-busy" class="status checking" hidden>检查中</span></div>
+            <div id="registration-error" class="run-error" hidden></div>
+
+            <form id="registration-details" class="registration-form">
+                <label>设备名称<input id="registration-name" name="name" required maxlength="100"></label>
+                <label>坐标配置 <span class="field-help">会根据识别到的机型自动推荐，也可以手动选择。</span><select id="registration-profile" name="coordinateProfile" required><option value="">正在识别机型…</option></select></label>
+                <label class="wide">TikTok 账号 <span class="field-help">选填。可填写已登录的账号，多个账号用逗号分隔；也可以稍后在设备页面管理。</span><input id="registration-accounts" name="accounts" placeholder="@账号一, @账号二"></label>
+                <label class="wide">解锁密码 <span class="field-help">选填。仅保存在本机的 devices.json 文件中，不会通过接口返回。</span><input id="registration-passcode" name="passcode" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{4,}"></label>
+                <div class="wide inline-actions"><button class="button secondary" type="submit">保存信息</button><span id="registration-ports" class="run-meta"></span></div>
+            </form>
+
+            <div id="registration-checks" class="registration-checks" aria-live="polite"></div>
+
+            <section class="registration-guidance">
+                <h3>需要时请在手机或 Xcode 中完成</h3>
+                <ol>
+                    <li>在 Xcode → 设置 → 账户中登录，并确认开发团队已配置 Apple Development 证书。</li>
+                    <li>在手机的“设置 → 隐私与安全性 → 开发者模式”中开启开发者模式，重启后输入密码确认。</li>
+                    <li>如果 iOS 阻止 WDA，在“设置 → 通用 → VPN 与设备管理”中信任其开发者描述文件。</li>
+                    <li>从 App Store 安装 TikTok，并登录上方填写的每个账号。</li>
+                </ol>
+            </section>
+
+            <label class="authorization"><input id="authorize-registration" type="checkbox"> 我已获授权，允许 Xcode 将此设备 UDID 注册到已配置的 Apple 开发者团队。</label>
+            <div class="inline-actions registration-actions">
+                <button class="button secondary" id="action-refresh" type="button">重新检查</button>
+                <button class="button primary" id="action-prepare" type="button">注册并准备 WDA</button>
+                <button class="button primary" id="action-verify" type="button">验证 Appium、画面、触控和账号</button>
+                <button class="button primary" id="action-finalize" type="button" disabled>完成添加</button>
+                <button class="button danger" id="action-cancel" type="button">取消</button>
+            </div>
+            <details class="registration-log"><summary>配置日志（已隐藏敏感信息）</summary><pre id="registration-logs">暂无配置日志。</pre></details>
+        </section>
+</div>
+  </main>
+  <footer class="app-footer">__FOOTER__</footer>
+</div>
+<script type="module" src="/assets/register-device.js"></script>
+</body>
+</html>

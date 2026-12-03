@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>监控 · iOS Farm</title>
+    <link rel="stylesheet" href="/assets/styles.css">
+</head>
+<body>
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true"></div>
+    <div class="brand-copy"><span class="brand-name">iOS Farm</span><span class="brand-sub">TikTok 运营台</span></div>
+  </div>
+  <nav class="nav" aria-label="主导航">
+      <a class="nav-item active" href="/"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-i-grid"></use></svg> 监控</a>
+      <a class="nav-item" href="/publish"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-i-upload"></use></svg> 发布</a>
+      <a class="nav-item" href="/tasks"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-i-list"></use></svg> 任务<span class="count" id="nav-task-count">–</span></a>
+      <a class="nav-item" href="/devices"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-i-phone"></use></svg> 设备<span class="count" id="nav-device-count">–</span></a>
+  </nav>
+  <div class="sidebar-foot">
+    <div class="health-card">
+      <div class="health-head"><span class="dot ok"></span>本地控制台</div>
+      <div class="health-rows">
+        <div class="health-row"><span>WDA / 投屏</span><b>就绪</b></div>
+        <div class="health-row"><span>调度队列</span><b id="health-queue">空闲</b></div>
+        <div class="health-row"><span>设备</span><b id="health-devices">–</b></div>
+      </div>
+    </div>
+    <div class="user"><div class="avatar">A</div><div class="user-copy"><b>本地用户</b><span>本机 · 管理员</span></div></div>
+  </div>
+</aside>
+<div class="app">
+  <header class="topbar">
+    <div class="crumbs"><span>运营</span><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-chev-r"></use></svg><span class="current"><b>监控</b></span></div>
+    <div class="topbar-right">
+      <span class="env-pill" id="env-status"><span class="dot ok"></span>本地运行</span>
+      <span class="build-tag">v0.1</span>
+      __AUTH_NAV__
+    </div>
+  </header>
+  <main class="main">
+    <div class="page-head">
+      <div>
+        <span class="eyebrow">设备集群</span>
+        <h1>监控</h1>
+        <p class="sub">所有手机实时画面。点击任意画面进入单机操控。</p>
+      </div>
+      <div class="head-actions">
+        <button class="btn btn-subtle" id="toggle-streams"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-stop"></use></svg><span>全部暂停</span></button>
+        <button class="btn btn-subtle" id="refresh-monitor"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-refresh"></use></svg>刷新</button>
+      </div>
+    </div>
+
+    <div class="monitor-bar">
+      <div class="mstat"><span class="dot ok" id="stat-dot"></span><b id="stat-online">–</b><span>/ <span id="stat-total">–</span> 台在线</span></div>
+      <span class="mdiv"></span>
+      <div class="mstat"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-play"></use></svg><b id="stat-running">–</b><span>个任务运行中</span></div>
+      <span class="mdiv"></span>
+      <div class="mstat"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-check"></use></svg><b id="stat-published">–</b><span>今日发布</span></div>
+      <span class="mdiv"></span>
+      <a class="mstat warn" id="stat-failed-link" href="/tasks?status=failed"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-alert"></use></svg><b id="stat-failed">–</b><span>次发布失败</span><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-chev-r"></use></svg></a>
+      <div class="mspacer"></div>
+      <div class="mstat" id="stat-streams"><span class="dot ok"></span><span>投屏 – / – · 更新于 –</span></div>
+    </div>
+
+    <div class="wall" id="wall" aria-live="polite">
+      <div class="empty-state" style="grid-column:1/-1">正在加载设备…</div>
+    </div>
+    <div class="empty-state" id="monitor-empty" hidden style="margin-top:12px">
+      <h2>还没有添加手机</h2>
+      <p>用 USB 连接并解锁手机，添加后这里会显示实时画面。</p>
+      <a class="btn btn-primary" href="/devices/register"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-plus"></use></svg>添加手机</a>
+    </div>
+  </main>
+  <footer class="app-footer">__FOOTER__</footer>
+</div>
+    <script type="module" src="/assets/monitor.js"></script>
+</body>
+</html>

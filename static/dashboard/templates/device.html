@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>设备 · iOS Farm</title>
+    <link rel="stylesheet" href="/assets/styles.css">
+    <script src="/assets/htmx.min.js" defer></script>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true"></div>
+    <div class="brand-copy"><span class="brand-name">iOS Farm</span><span class="brand-sub">TikTok 运营台</span></div>
+  </div>
+  <nav class="nav" aria-label="主导航">
+    <a class="nav-item" href="/"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-grid"></use></svg> 监控</a>
+    <a class="nav-item" href="/publish"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-upload"></use></svg> 发布</a>
+    <a class="nav-item" href="/tasks"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-list"></use></svg> 任务</a>
+    <a class="nav-item active" href="/devices"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-phone"></use></svg> 设备</a>
+  </nav>
+  <div class="sidebar-foot">
+    <div class="health-card">
+      <div class="health-head"><span class="dot ok"></span>本地控制台</div>
+      <div class="health-rows">
+        <div class="health-row"><span>WDA / 投屏</span><b>就绪</b></div>
+        <div class="health-row"><span>调度队列</span><b>空闲</b></div>
+      </div>
+    </div>
+    <div class="user"><div class="avatar">A</div><div class="user-copy"><b>本地用户</b><span>本机 · 管理员</span></div></div>
+  </div>
+</aside>
+<div class="app">
+  <header class="topbar">
+    <div class="crumbs"><span>运营</span><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-chev-r"></use></svg><a href="/devices" style="color:inherit">设备</a><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-chev-r"></use></svg><span class="current"><b>详情</b></span></div>
+    <div class="topbar-right">
+      <span class="env-pill" id="env-status"><span class="dot ok"></span>本地运行</span>
+      <span class="build-tag">v0.1</span>
+      __AUTH_NAV__
+    </div>
+  </header>
+  <main class="main">
+    <section id="device-summary" class="device-summary loading-card"
+        hx-get="/api/devices/__DEVICE_UDID__/fragments/summary" hx-trigger="load" hx-swap="outerHTML">
+      <span class="spinner" aria-hidden="true"></span>正在加载设备信息…
+    </section>
+
+    <div class="workspace">
+      <section class="card screen-card">
+        <div class="card-head">
+          <div><h2>实时投屏</h2><span class="hint">点击屏幕触控，拖动执行滑动</span></div>
+          <div style="display:flex;gap:6px;align-items:center">
+            <span class="pill ok">MJPEG</span>
+            <button id="refresh" class="btn btn-sm btn-subtle" type="button"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-rotate"></use></svg>重连</button>
+            <button id="toggle" class="btn btn-sm btn-subtle" type="button">暂停</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="screen-layout">
+            <div class="phone-frame">
+              <div class="phone-screen"><img id="screen" alt="手机实时画面" draggable="false"></div>
+            </div>
+            <div class="control-stack">
+              <div class="dpad" aria-label="方向滑动">
+                <span></span><button type="button" data-remote-action="up" aria-label="上滑">↑</button><span></span>
+                <button type="button" data-remote-action="left" aria-label="左滑">←</button><span class="center" aria-hidden="true"></span><button type="button" data-remote-action="right" aria-label="右滑">→</button>
+                <span></span><button type="button" data-remote-action="down" aria-label="下滑">↓</button><span></span>
+              </div>
+              <div class="ctrls">
+                <button class="ctrl" type="button" data-remote-action="home"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-home"></use></svg>主屏幕</button>
+                <button class="ctrl accent" type="button" data-remote-action="unlock"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-unlock"></use></svg>解锁</button>
+                <button class="ctrl" type="button" data-remote-action="lock"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-lock"></use></svg>锁屏</button>
+                <button class="ctrl" type="button" data-remote-action="wake"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-power"></use></svg>唤醒</button>
+                <button class="ctrl" type="button" data-remote-action="volumeUp"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-vol-up"></use></svg>音量 +</button>
+                <button class="ctrl" type="button" data-remote-action="volumeDown"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-vol-down"></use></svg>音量 −</button>
+              </div>
+            </div>
+          </div>
+          <div id="status" class="stream-status"><span class="dot"></span><span>等待设备信息…</span></div>
+          <div class="screen-note"><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-wifi"></use></svg>画面实时传输 <span style="margin-left:auto">点击屏幕可触控</span></div>
+        </div>
+      </section>
+
+      <aside class="inspector">
+        <section class="card rail-card" id="autoscroll-card">
+          <div class="panel-head"><h3>自动刷视频</h3><span class="pill off" id="autoscroll-state">空闲</span></div>
+          <p class="tiny muted" id="autoscroll-hint">每 3–7 秒随机上滑一次；Y 轴轻微抖动，运行中锁定手动操作。</p>
+          <div class="autoscroll-presets" id="autoscroll-presets">
+            <button class="chip" type="button" data-minutes="5">5 分钟</button>
+            <button class="chip" type="button" data-minutes="15">15 分钟</button>
+            <button class="chip" type="button" data-minutes="30">30 分钟</button>
+            <button class="chip" type="button" data-minutes="60">60 分钟</button>
+          </div>
+          <div class="field" style="margin-top:10px">
+            <label for="autoscroll-duration">总时长（分钟，1–180）</label>
+            <input id="autoscroll-duration" class="input" type="number" min="1" max="180" placeholder="例如 30">
+          </div>
+          <div class="autoscroll-actions">
+            <button id="autoscroll-start" class="btn btn-primary" type="button" disabled><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-play"></use></svg>开始自动刷视频</button>
+            <button id="autoscroll-stop" class="btn btn-danger" type="button" hidden><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-stop"></use></svg>停止</button>
+          </div>
+          <div id="autoscroll-progress-wrap" hidden>
+            <div class="autoscroll-progress"><i id="autoscroll-progress-bar"></i></div>
+            <div class="autoscroll-meta"><span id="autoscroll-elapsed">00:00 / 00:00</span><span id="autoscroll-swipes">已滑动 0 次</span></div>
+          </div>
+          <p id="autoscroll-result" class="tiny muted" role="status" aria-live="polite"></p>
+        </section>
+
+        <section class="card rail-card" style="margin-top:10px">
+          <div class="panel-head"><h3>自动化日志</h3><span class="tiny muted">最近一次运行</span></div>
+          <section id="device-activity" class="run-panel loading-card"
+              hx-get="/api/devices/__DEVICE_UDID__/fragments/activity" hx-trigger="load" hx-swap="outerHTML">
+            <span class="spinner" aria-hidden="true"></span>正在加载日志…
+          </section>
+        </section>
+
+        <section class="card rail-card" id="device-config" style="margin-top:10px">
+          <div class="panel-head"><h3>设备配置</h3><span class="tiny muted">全部在本页完成</span></div>
+          <div class="setting-row"><span class="lbl">TikTok 账号</span><span class="val"><button id="open-accounts" class="btn btn-sm btn-ghost" type="button">管理</button></span></div>
+          <div class="setting-row"><span class="lbl">解锁密码</span><span class="val"><span id="passcode-state">__DEVICE_HASPASSCODE__</span><button id="open-passcode" class="btn btn-sm btn-ghost" type="button">修改</button></span></div>
+          <div class="setting-row"><span class="lbl">触控校准</span><span class="val"><button id="open-calibrate" class="btn btn-sm btn-ghost" type="button">校准</button></span></div>
+          <div class="setting-row"><span class="lbl">任务记录</span><span class="val"><a class="btn btn-sm btn-ghost" href="/tasks">查看全部</a></span></div>
+          <div class="setting-row"><span class="lbl">移除设备</span><span class="val"><button id="open-remove" class="btn btn-sm btn-danger" type="button">移除</button></span></div>
+        </section>
+      </aside>
+    </div>
+
+    <div hidden>
+      <button id="open-tasks" type="button">Tasks</button>
+      <button id="open-doomscroll" type="button">Doomscroll</button>
+      <section class="panel" hidden>
+        <div class="section-heading"><div><span class="eyebrow">TikTok</span><h2>Create a post</h2></div></div>
+        <div class="inline-actions">
+          <button id="open-post" class="button secondary" type="button">Prepare post</button>
+          <button id="stop-post" class="button danger" type="button" disabled>中断</button>
+        </div>
+        <p id="post-stop-status" class="hint" aria-live="polite"></p>
+      </section>
+    </div>
+
+<dialog id="tasks-dialog">
+        <div class="modal tasks-modal">
+            <div class="modal-head">
+                <div><span class="eyebrow">This device</span><h2>Tasks &amp; schedules</h2></div>
+                <div class="inline-actions"><a href="/tasks" class="button secondary">View all tasks</a><button id="close-tasks" class="icon-button" type="button">Close</button></div>
+            </div>
+            <h3>Schedules</h3>
+            <div id="device-schedules" class="task-list loading-card"><span class="spinner" aria-hidden="true"></span>Loading schedules…</div>
+            <h3>Recent runs</h3>
+            <div id="device-executions" class="task-list loading-card"><span class="spinner" aria-hidden="true"></span>Loading task history…</div>
+        </div>
+    </dialog>
+    <dialog id="accounts-dialog">
+        <form id="accounts-form" class="modal">
+            <div class="modal-head">
+                <div><span class="eyebrow">TikTok</span><h2>Accounts</h2></div>
+                <button id="close-accounts" class="icon-button" type="button">Close</button>
+            </div>
+            <p>Handles already signed in on this device. Leave empty to use only the currently active account.</p>
+            <label for="device-accounts">Account handles</label>
+            <input id="device-accounts" type="text" value="__TIKTOK_ACCOUNTS_VALUE__" placeholder="@account_one, @account_two">
+            <div class="form-actions"><span id="accounts-result" class="run-meta" aria-live="polite"></span><span class="spacer"></span><button class="button primary" type="submit">Save accounts</button></div>
+        </form>
+    </dialog>
+    <dialog id="passcode-dialog">
+        <form id="passcode-form" class="modal" autocomplete="off">
+            <div class="modal-head">
+                <div><span class="eyebrow">This device</span><h2>Unlock passcode</h2></div>
+                <button id="close-passcode" class="icon-button" type="button">Close</button>
+            </div>
+            <p>Used to wake and unlock the phone before automation. Kept in <code>devices.json</code> and never shown again.</p>
+            <label for="device-passcode">Passcode <span id="passcode-state" class="run-meta">__DEVICE_HASPASSCODE__</span></label>
+            <input id="device-passcode" type="password" inputmode="numeric" autocomplete="new-password" placeholder="4+ digits">
+            <div class="form-actions">
+                <span id="passcode-result" class="run-meta" aria-live="polite"></span><span class="spacer"></span>
+                <button id="passcode-clear" class="button secondary" type="button">Clear</button>
+                <button class="button primary" type="submit">Save passcode</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog id="remove-dialog">
+        <form class="modal" method="dialog">
+            <div class="modal-head">
+                <div><span class="eyebrow">This device</span><h2>Remove device</h2></div>
+                <button id="close-remove" class="icon-button" type="button">Close</button>
+            </div>
+            <p>This cancels every schedule for the device and forgets its configuration (passcode, accounts, touch points). WebDriverAgent stays installed on the phone.</p>
+            <div class="form-actions">
+                <span id="remove-result" class="run-meta" aria-live="polite"></span><span class="spacer"></span>
+                <button id="remove-device" class="button danger" type="button">Remove device</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog id="calibrate-dialog">
+        <form id="calibrate-form" class="modal calibrate-modal" method="dialog">
+            <div class="modal-head">
+                <div><span class="eyebrow">This device</span><h2>Calibrate touch points</h2></div>
+                <button id="close-calibrate" class="icon-button" type="button">Close</button>
+            </div>
+            <p>Pick a target, then click where it belongs on the live screen. Untouched targets use the <strong id="cal-profile">…</strong> profile.</p>
+            <div class="cal-toolbar">
+                <label class="cal-switch"><input id="cal-control" type="checkbox"><span class="cal-switch-track" aria-hidden="true"></span><span>Control device</span></label>
+                <button id="cal-unlock" class="button secondary" type="button"><span aria-hidden="true">🔓</span> Unlock</button>
+            </div>
+            <div class="calibrate-body">
+                <div class="calibrate-screen"><img id="cal-screen" alt="Live screen"><div id="cal-markers" class="cal-markers" aria-hidden="true"></div></div>
+                <ul id="cal-points" class="cal-points"></ul>
+            </div>
+            <p id="cal-status" class="run-meta" aria-live="polite"></p>
+            <div class="form-actions">
+                <button id="cal-reset-all" class="button secondary" type="button">Reset all</button>
+                <span class="spacer"></span>
+                <button id="cal-cancel" class="button secondary" type="button">Cancel</button>
+                <button id="cal-save" class="button primary" type="button">Save</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog id="doomscroll-dialog">
+        <form id="doomscroll-form" class="modal" hx-post="/api/devices/__DEVICE_UDID__/fragments/scroll-run"
+            hx-target="#device-activity" hx-swap="outerHTML" hx-disabled-elt="button">
+            <div class="modal-head">
+                <div><span class="eyebrow">TikTok</span><h2>Configure doomscroll</h2></div>
+                <button id="close-doomscroll" class="icon-button" type="button">Close</button>
+            </div>
+            <p>Run a timed, personality-driven doomscrolling session on this device.</p>
+            <label for="doomscroll-duration">Duration (minutes)</label>
+            <input id="doomscroll-duration" name="durationMinutes" type="number" min="1" max="180" value="5" required>
+            <div class="duration-shortcuts">
+                <button type="button" data-doomscroll-duration="1">1 min</button>
+                <button type="button" data-doomscroll-duration="5">5 min</button>
+                <button type="button" data-doomscroll-duration="15">15 min</button>
+            </div>
+            <label for="doomscroll-personality">Personality</label>
+            <select id="doomscroll-personality" name="personality">
+                <option value="skimmer">Skimmer</option>
+                <option value="casual" selected>Casual</option>
+                <option value="engaged">Engaged</option>
+            </select>
+            <label for="doomscroll-account">TikTok account</label>
+            <select id="doomscroll-account" name="account">
+                <option value="">Don't switch</option>__TIKTOK_ACCOUNT_OPTIONS__
+            </select>
+            <fieldset><legend>Engagement</legend><div class="choices">
+                <label><input type="checkbox" name="likeEnabled" checked> Like videos</label>
+                <label><input type="checkbox" name="saveEnabled" checked> Save videos</label>
+            </div></fieldset>
+            <label class="checkbox-option"><input id="doomscroll-recurring" type="checkbox"> Recurring</label>
+            <div id="doomscroll-start-options" class="field">
+                <label for="doomscroll-start-kind">Start</label>
+                <select id="doomscroll-start-kind"><option value="now">Now</option><option value="once">Once</option></select>
+            </div>
+            <div id="doomscroll-once-fields" class="schedule-fields" hidden>
+                <div class="field"><label for="doomscroll-run-at">One-time date and time</label><input id="doomscroll-run-at" type="datetime-local"></div>
+            </div>
+            <div id="doomscroll-recurring-fields" class="schedule-fields" hidden>
+                <div class="field"><label for="doomscroll-frequency">Repeat</label><select id="doomscroll-frequency"><option value="daily">Daily</option><option value="weekly">Weekly</option></select></div>
+                <div class="field"><label for="doomscroll-local-time">Time</label><input id="doomscroll-local-time" name="localTime" type="time" value="09:00"></div>
+                <fieldset id="doomscroll-weekday-fields" class="weekday-field" hidden><legend>Days</legend><div class="weekday-options">
+                    <label><input type="checkbox" value="1" checked><span>Mon</span></label><label><input type="checkbox" value="2" checked><span>Tue</span></label>
+                    <label><input type="checkbox" value="3" checked><span>Wed</span></label><label><input type="checkbox" value="4" checked><span>Thu</span></label>
+                    <label><input type="checkbox" value="5" checked><span>Fri</span></label><label><input type="checkbox" value="6"><span>Sat</span></label>
+                    <label><input type="checkbox" value="0"><span>Sun</span></label>
+                </div></fieldset>
+            </div>
+            <div id="doomscroll-run-window-field" class="field schedule-window" hidden><label for="doomscroll-run-window">Run window (minutes)</label><input id="doomscroll-run-window" name="runWindowMinutes" type="number" min="1" max="1440" value="30"></div>
+            <input id="doomscroll-schedule-kind" name="scheduleKind" type="hidden" value="now"><input id="doomscroll-weekdays" name="weekdays" type="hidden" value="1,2,3,4,5">
+            <input id="doomscroll-run-at-iso" name="runAt" type="hidden"><input class="browser-timezone" name="timezone" type="hidden">
+            <p class="warning">Save uses a blind bookmark toggle — there is no reliable way to detect whether a video is already saved, so this may unsave one.</p>
+            <div class="form-actions">
+                <button id="cancel-doomscroll" class="button secondary" type="button">Cancel</button>
+                <button class="button primary" type="submit">Start doomscroll</button>
+            </div>
+        </form>
+    </dialog>
+    <dialog id="post-dialog">
+        <form id="post-form" class="modal">
+            <div class="modal-head"><div><span class="eyebrow">TikTok</span><h2>Create post</h2></div><button id="close-post" class="icon-button" type="button">Close</button></div>
+            <p>Choose one video or up to three slideshow images. Reorder images before starting.</p>
+            <label for="media">Media</label>
+            <input id="media" name="media-picker" type="file" accept="video/*,image/*" multiple required>
+            <ol id="media-list"></ol>
+            <label for="music-mode">Music</label>
+            <select id="music-mode" name="musicMode">
+                <option value="recommended" selected>Default — first recommended track</option>
+                <option value="original">Keep original audio</option>
+                <option value="url">Use a music URL</option>
+            </select>
+            <label id="music-url-label" for="music-url" hidden>TikTok music URL</label>
+            <input id="music-url" type="url" placeholder="https://www.tiktok.com/music/…" hidden disabled>
+            <label for="caption">Caption <small>(optional)</small></label>
+            <textarea id="caption" maxlength="2200" placeholder="Write a caption…"></textarea>
+            <label for="post-account">TikTok account</label>
+            <select id="post-account" name="account" required>
+                <option value="" disabled selected>Choose an account…</option>__TIKTOK_ACCOUNT_OPTIONS__
+            </select>
+            <fieldset><legend>Finish as</legend><div class="choices">
+                <label><input type="radio" name="destination" value="draft" checked> Save to Drafts</label>
+                <label><input type="radio" name="destination" value="publish"> Post publicly</label>
+            </div></fieldset>
+            <label class="checkbox-option"><input id="post-recurring" type="checkbox"> Recurring</label>
+            <div id="post-start-options" class="field">
+                <label for="post-start-kind">Start</label>
+                <select id="post-start-kind"><option value="now">Now</option><option value="once">Once</option></select>
+            </div>
+            <div id="post-once-fields" class="schedule-fields" hidden>
+                <div class="field"><label for="post-run-at">One-time date and time</label><input id="post-run-at" type="datetime-local"></div>
+            </div>
+            <div id="post-recurring-fields" class="schedule-fields" hidden>
+                <div class="field"><label for="post-frequency">Repeat</label><select id="post-frequency"><option value="daily">Daily</option><option value="weekly">Weekly</option></select></div>
+                <div class="field"><label for="post-local-time">Time</label><input id="post-local-time" type="time" value="09:00"></div>
+                <fieldset id="post-weekday-fields" class="weekday-field" hidden><legend>Days</legend><div class="weekday-options">
+                    <label><input type="checkbox" value="1" checked><span>Mon</span></label><label><input type="checkbox" value="2" checked><span>Tue</span></label>
+                    <label><input type="checkbox" value="3" checked><span>Wed</span></label><label><input type="checkbox" value="4" checked><span>Thu</span></label>
+                    <label><input type="checkbox" value="5" checked><span>Fri</span></label><label><input type="checkbox" value="6"><span>Sat</span></label>
+                    <label><input type="checkbox" value="0"><span>Sun</span></label>
+                </div></fieldset>
+            </div>
+            <div id="post-run-window-field" class="field schedule-window" hidden><label for="post-run-window">Run window (minutes)</label><input id="post-run-window" type="number" min="1" max="1440" value="30"></div>
+            <div id="publish-confirm" class="publish-confirm"><label><input id="confirm-publish" type="checkbox"> I understand this will publish to the signed-in TikTok account.</label></div>
+            <p id="post-result" aria-live="polite"></p>
+            <div class="form-actions"><button id="cancel-post" class="button secondary" type="button">Cancel</button><button id="stop-post-dialog" class="button danger" type="button" disabled title="停止当前自动操作；已提交的视频不会撤回">中断</button><button id="submit-post" class="button primary" type="submit">Save to Drafts</button></div>
+        </form>
+    </dialog>
+
+    <script type="module" src="/assets/device.js"></script>
+    <script type="module" src="/assets/autoscroll.js"></script>
+  </main>
+  <footer class="app-footer">__FOOTER__</footer>
+</div>
+</body>
+</html>
