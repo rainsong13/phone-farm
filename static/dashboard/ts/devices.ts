@@ -12,7 +12,7 @@ const refresh = document.querySelector<HTMLButtonElement>('#refresh-devices')!;
 const healthDevices = document.querySelector<HTMLElement>('#health-devices')!;
 const navDevices = document.querySelector<HTMLElement>('#nav-device-count')!;
 const navTasks = document.querySelector<HTMLElement>('#nav-task-count');
-let signature = '';
+let signature: string | null = null;
 let timer: number | undefined;
 
 function icon(name: string): string {

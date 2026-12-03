@@ -11,6 +11,7 @@ import { coordinateProfiles, coordinatesForProfile, profileForProductType, type 
 import { discoverConnectedDevices, type Device } from './discovery.js';
 import { loadRegisteredDevices, mutateRegisteredDevices, type RegisteredDevice } from './registry.js';
 import { passcodeForDevice, setDevicePasscode } from './secrets.js';
+import { resolveDeveloperDir } from './wda/xcode-env.js';
 import { WdaRemoteControl } from './wda-remote.js';
 import { diagnoseWdaLaunchFailure } from './wda/diagnostics.js';
 
@@ -315,10 +316,10 @@ export class DeviceRegistrationService implements DeviceRegistrationManager {
         const driverProject = path.resolve(this.workspaceRoot, process.env.XCUITEST_DRIVER_PATH
             ?? '.appium2/node_modules/appium-xcuitest-driver', 'node_modules/appium-webdriveragent/WebDriverAgent.xcodeproj');
         try {
-            await Promise.all([access(driverProject), access(process.env.XCODE_DEVELOPER_DIR ?? '/Applications/Xcode_26.2.app/Contents/Developer')]);
+            await Promise.all([access(driverProject), access(resolveDeveloperDir())]);
             session.checks.host = check('passed', 'Xcode、XCUITest 和 WebDriverAgent 已就绪');
         } catch {
-            session.checks.host = check('blocked', '请安装项目所需的 XCUITest 驱动，并配置 XCODE_DEVELOPER_DIR');
+            session.checks.host = check('blocked', '请安装 Xcode 和 XCUITest 驱动，并用 xcode-select 选择完整 Xcode，或配置 XCODE_DEVELOPER_DIR');
         }
         const connected = (await this.discoverDevices()).find(({ udid }) => udid === session.device.udid);
         if (connected) {

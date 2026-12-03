@@ -28,7 +28,7 @@ Phone Farm iOS 是一个开源的 iPhone **群控（多机）运营与 TikTok �
 要求：Node 22+、PostgreSQL、Xcode、已签名的真机 WebDriverAgent、Appium XCUITest 驱动。
 
 ```sh
-npm install
+npm ci
 cp .env.example .env
 npm run appium:install-driver
 npm run db:up

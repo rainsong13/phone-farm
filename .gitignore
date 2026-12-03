@@ -1,6 +1,7 @@
 # Dependencies
 node_modules/
 .pnpm-store/
+pnpm-lock.yaml
 
 # Build output
 dist/
@@ -20,6 +21,10 @@ devices.json
 .postgres-data/
 .scheduler-data/
 .wda/
+.pg/
+.pgdata/
+.pnpm-store/
+.pnpm-cache/
 
 # Logs
 *.log
