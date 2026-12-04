@@ -84,7 +84,7 @@
       <aside class="inspector">
         <section class="card rail-card" id="autoscroll-card">
           <div class="panel-head"><h3>自动刷视频</h3><span class="pill off" id="autoscroll-state">空闲</span></div>
-          <p class="tiny muted" id="autoscroll-hint">每 3–7 秒随机上滑一次；Y 轴轻微抖动，运行中锁定手动操作。</p>
+          <p class="tiny muted" id="autoscroll-hint">默认从手机当前页面开始；每 3–7 秒随机上滑一次，运行中锁定手动操作。</p>
           <div class="autoscroll-presets" id="autoscroll-presets">
             <button class="chip" type="button" data-minutes="5">5 分钟</button>
             <button class="chip" type="button" data-minutes="15">15 分钟</button>
@@ -95,6 +95,8 @@
             <label for="autoscroll-duration">总时长（分钟，1–180）</label>
             <input id="autoscroll-duration" class="input" type="number" min="1" max="180" placeholder="例如 30">
           </div>
+          <label class="checkbox-option autoscroll-open-app"><input id="autoscroll-open-tiktok" type="checkbox"><span>自动打开 TikTok</span></label>
+          <p class="tiny muted">不勾选时，请先在手机上打开想刷的短视频页面。</p>
           <div class="autoscroll-actions">
             <button id="autoscroll-start" class="btn btn-primary" type="button" disabled><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-play"></use></svg>开始自动刷视频</button>
             <button id="autoscroll-stop" class="btn btn-danger" type="button" hidden><svg class="icon" aria-hidden="true"><use href="/assets/icons.svg#i-stop"></use></svg>停止</button>

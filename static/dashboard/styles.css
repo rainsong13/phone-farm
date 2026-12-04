@@ -874,6 +874,7 @@ dialog::backdrop{background:rgb(0 0 0 / .72);backdrop-filter:blur(5px)}
 /* auto-scroll card + misc */
 .autoscroll-presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .autoscroll-presets .chip{height:26px;padding:0 9px;font-size:10.5px}
+.autoscroll-open-app{margin-top:10px;font-size:11.5px;color:var(--text-2)}
 .autoscroll-actions{display:flex;gap:7px;margin-top:10px}
 .autoscroll-actions .btn{flex:1}
 .autoscroll-progress{height:6px;border-radius:4px;background:var(--surface-3);overflow:hidden;margin-top:12px}

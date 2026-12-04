@@ -4,6 +4,7 @@ interface AutoScrollState {
     status: 'idle' | 'queued' | 'running' | 'succeeded' | 'failed' | 'stopped' | 'cancelled';
     id?: string;
     durationMinutes?: number;
+    openTikTok?: boolean;
     startedAt?: string | null;
     finishedAt?: string | null;
     swipeCount?: number;
@@ -13,6 +14,7 @@ interface AutoScrollState {
 
 const card = document.querySelector<HTMLElement>('#autoscroll-card')!;
 const duration = document.querySelector<HTMLInputElement>('#autoscroll-duration')!;
+const openTikTok = document.querySelector<HTMLInputElement>('#autoscroll-open-tiktok')!;
 const presets = document.querySelector<HTMLElement>('#autoscroll-presets')!;
 const startButton = document.querySelector<HTMLButtonElement>('#autoscroll-start')!;
 const stopButton = document.querySelector<HTMLButtonElement>('#autoscroll-stop')!;
@@ -57,6 +59,7 @@ function setActive(active: boolean): void {
     stopButton.hidden = !active;
     progressWrap.hidden = !active;
     duration.disabled = active;
+    openTikTok.disabled = active;
     for (const button of presets.querySelectorAll<HTMLButtonElement>('button')) button.disabled = active;
 }
 function updateDurationState(): void {
@@ -89,6 +92,7 @@ function render(next: AutoScrollState): void {
     const active = next.status === 'queued' || next.status === 'running';
     setActive(active);
     if (next.durationMinutes && document.activeElement !== duration) duration.value = String(next.durationMinutes);
+    if (active && next.openTikTok !== undefined) openTikTok.checked = next.openTikTok;
     if (next.status === 'queued') {
         setState('排队中', 'warn');
         result.textContent = '任务已排队，等待 worker 领取。';
@@ -143,15 +147,16 @@ async function pollCurrent(): Promise<void> {
 async function start(): Promise<void> {
     const minutes = validMinutes();
     if (!minutes || starting) return;
+    const shouldOpenTikTok = openTikTok.checked;
     starting = true;
     startButton.disabled = true;
     result.textContent = '正在创建任务…';
     try {
         const response = await request<{ executionId?: string; id?: string; scheduleId?: string; status?: string }>(
             `/api/devices/${encodeURIComponent(udid)}/autoscroll`,
-            { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ durationMinutes: minutes }) },
+            { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ durationMinutes: minutes, openTikTok: shouldOpenTikTok }) },
         );
-        if (response.executionId || response.id) current = { ...current, id: response.executionId ?? response.id, status: 'queued', durationMinutes: minutes };
+        if (response.executionId || response.id) current = { ...current, id: response.executionId ?? response.id, status: 'queued', durationMinutes: minutes, openTikTok: shouldOpenTikTok };
         await pollCurrent();
     } catch (error) {
         result.textContent = friendlyError(error instanceof Error ? error.message : String(error));

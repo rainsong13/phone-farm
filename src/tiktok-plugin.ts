@@ -67,6 +67,12 @@ function optionalString(value: JsonValue | undefined, name: string): string | un
     return value;
 }
 
+function openTikTokOption(value: JsonValue | undefined): boolean {
+    if (value === undefined) return false;
+    if (typeof value !== 'boolean') throw new Error('openTikTok must be a boolean');
+    return value;
+}
+
 function createDoomscrollTask(configuration: TikTokPluginConfiguration): TaskDefinition<DoomscrollPayload> {
     return {
         type: 'doomscroll', version: 1, displayName: 'TikTok doomscroll',
@@ -180,14 +186,17 @@ function createPostTask(configuration: TikTokPluginConfiguration): TaskDefinitio
     };
 }
 
-function createAutoscrollTask(configuration: TikTokPluginConfiguration): TaskDefinition<AutoscrollPayload> {
+function createAutoscrollTask(configuration: TikTokPluginConfiguration, version: 1 | 2): TaskDefinition<AutoscrollPayload> {
     return {
-        type: 'autoscroll', version: 1, displayName: '自动刷视频',
-        validate(value) {
+        type: 'autoscroll', version, displayName: '自动刷视频',
+        validate(value): AutoscrollPayload {
             const input = objectPayload(value);
-            return { durationMinutes: validateDurationMinutes(input.durationMinutes) };
+            const durationMinutes = validateDurationMinutes(input.durationMinutes);
+            // v1 keeps its original TikTok launch behavior for saved schedules.
+            if (version === 1) return { durationMinutes };
+            return { durationMinutes, openTikTok: openTikTokOption(input.openTikTok) };
         },
-        summarize: (payload) => `自动刷视频 · ${payload.durationMinutes} 分钟（3–7 秒/次）`,
+        summarize: (payload) => `自动刷视频 · ${payload.durationMinutes} 分钟（3–7 秒/次）${version === 2 ? (payload.openTikTok ? ' · 自动打开 TikTok' : ' · 当前页面') : ''}`,
         estimateDurationMs: (payload) => payload.durationMinutes * 60_000 + 30_000,
         retryPolicy: () => ({ retryLimit: 0, retryDelaySeconds: 0, retryBackoff: false }),
         supportsStop: () => true,
@@ -199,7 +208,6 @@ function createAutoscrollTask(configuration: TikTokPluginConfiguration): TaskDef
             const calibratedSwipe = resolveDeviceCoordinates(
                 registered.coordinateProfile, registered.coordinates,
             ).tiktok.swipe;
-            const bundleId = configuration.bundleId ?? 'com.zhiliaoapp.musically';
             const signal = context.signal;
             const deadlineMs = payload.durationMinutes * 60_000;
             const runStartedAt = Date.now();
@@ -211,10 +219,11 @@ function createAutoscrollTask(configuration: TikTokPluginConfiguration): TaskDef
             );
             try {
                 await context.automation.unlock();
-                await context.automation.activateApp(bundleId);
-                // Let the feed render before the first measured interval so the
-                // first swipe lands on a video instead of the splash screen.
-                await context.automation.pause(2_000 + Math.round(Math.random() * 1_000), signal);
+                if (version === 1 || payload.openTikTok) {
+                    await context.automation.activateApp(configuration.bundleId ?? 'com.zhiliaoapp.musically');
+                    // Give TikTok time to show its feed after an explicit launch.
+                    await context.automation.pause(2_000 + Math.round(Math.random() * 1_000), signal);
+                }
                 if (signal.aborted) {
                     stopReason = 'stop';
                     return { exitCode: 0, stopped: true };
@@ -286,7 +295,8 @@ export function createTikTokPlugin(configuration: TikTokPluginConfiguration = {}
         id: 'com.git-agni.tiktok',
         version: '0.1.0',
         displayName: 'TikTok automation',
-        tasks: [createDoomscrollTask(configuration), createPostTask(configuration), createAutoscrollTask(configuration)],
+        tasks: [createDoomscrollTask(configuration), createPostTask(configuration),
+            createAutoscrollTask(configuration, 1), createAutoscrollTask(configuration, 2)],
         devicePanels: [{
             id: 'tiktok-controls', title: 'TikTok',
             fragmentPath: fileURLToPath(new URL('../static/tiktok/device-panel.html', import.meta.url)), order: 100,
@@ -418,13 +428,15 @@ export function createTikTokPlugin(configuration: TikTokPluginConfiguration = {}
                 }
             });
 
-            context.app.post<{ Params: { udid: string }; Body: { durationMinutes?: number } }>(
+            context.app.post<{ Params: { udid: string }; Body: { durationMinutes?: number; openTikTok?: boolean } }>(
                 '/api/devices/:udid/autoscroll', async (request, reply) => {
                     const device = await deviceData(request.params.udid);
                     if (!device) return reply.code(404).send({ error: 'Device is not registered' });
                     let durationMinutes: number;
+                    let openTikTok: boolean;
                     try {
                         durationMinutes = validateDurationMinutes(request.body?.durationMinutes);
+                        openTikTok = openTikTokOption(request.body?.openTikTok);
                     } catch (error) {
                         return reply.code(400).send({ error: error instanceof Error ? error.message : String(error) });
                     }
@@ -447,8 +459,8 @@ export function createTikTokPlugin(configuration: TikTokPluginConfiguration = {}
                         schedule = await context.scheduler.createTask({
                             deviceUdid: device.udid,
                             task: {
-                                pluginId: 'com.git-agni.tiktok', taskType: 'autoscroll', taskVersion: 1,
-                                payload: { durationMinutes },
+                                pluginId: 'com.git-agni.tiktok', taskType: 'autoscroll', taskVersion: 2,
+                                payload: { durationMinutes, openTikTok },
                             },
                             timing: { kind: 'now' },
                             // A 180-minute session must not expire while the device
@@ -490,6 +502,7 @@ export function createTikTokPlugin(configuration: TikTokPluginConfiguration = {}
                     id: latest.id,
                     status: latest.status,
                     durationMinutes: typeof latest.payload.durationMinutes === 'number' ? latest.payload.durationMinutes : null,
+                    openTikTok: latest.taskVersion === 1 || latest.payload.openTikTok === true,
                     startedAt: latest.startedAt,
                     finishedAt: latest.finishedAt,
                     error: latest.error,

@@ -3,6 +3,7 @@ import test from 'node:test';
 
 import { DEVICE_COORDINATES } from '../src/devices/coordinates.js';
 import { PluginRegistry } from '../src/registry.js';
+import type { JsonObject } from '../src/types.js';
 import { createTikTokPlugin } from '../src/tiktok-plugin.js';
 import {
     AUTOSCROLL_MAX_INTERVAL_MS,
@@ -108,6 +109,23 @@ test('autoscroll task definition exposes the agreed metadata and strips unknown 
         retryLimit: 0, retryDelaySeconds: 0, retryBackoff: false,
     });
     assert.equal(definition.supportsStop(validated.task.payload), true);
+});
+
+test('autoscroll v2 defaults to the current page and validates the TikTok launch option', () => {
+    const plugin = createTikTokPlugin();
+    const registry = new PluginRegistry([plugin]);
+    const input = (payload: JsonObject) => registry.validate({
+        deviceUdid: 'device-12345678',
+        task: { pluginId: plugin.id, taskType: 'autoscroll', taskVersion: 2, payload },
+        timing: { kind: 'now' },
+    });
+    const currentPage = input({ durationMinutes: 30 });
+    assert.deepEqual(currentPage.task.payload, { durationMinutes: 30, openTikTok: false });
+    assert.match(registry.task(currentPage.task).summarize(currentPage.task.payload), /当前页面/);
+    const tiktok = input({ durationMinutes: 30, openTikTok: true, ignored: 'value' });
+    assert.deepEqual(tiktok.task.payload, { durationMinutes: 30, openTikTok: true });
+    assert.match(registry.task(tiktok.task).summarize(tiktok.task.payload), /自动打开 TikTok/);
+    assert.throws(() => input({ durationMinutes: 30, openTikTok: 'true' }), /openTikTok must be a boolean/);
 });
 
 test('autoscroll task validation rejects out-of-range and non-integer durations', () => {

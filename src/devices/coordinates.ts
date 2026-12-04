@@ -138,8 +138,8 @@ export const DEVICE_COORDINATES = {
             rowY: [317, 393, 470, 548],
         },
         tiktok: {
-            profileTab: { x: 355, y: 819 },
-            homeTab: { x: 39, y: 819 },
+            profileTab: { x: 355, y: 795 },
+            homeTab: { x: 39, y: 795 },
             accountSwitcher: { x: 196, y: 183 },
             create: { x: 196, y: 818 },
             upload: { x: 36, y: 801 },

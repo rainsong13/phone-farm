@@ -1,6 +1,6 @@
 # 设备「自动刷视频」功能设计
 
-> 状态：已实现（2026-12-03）。后端任务/API 与设备页卡片均已落地；真机解锁仍需现场验证。
+> 状态：已实现；2026-12-04 增加从当前页面开始与可选自动打开 TikTok。旧版 `autoscroll@1` 保留原行为，新请求使用 `autoscroll@2`。
 > 日期：2026-12-03
 > 范围：设备详情页新增「自动刷视频」；后端新增会话任务与随机滑动策略
 > 关联代码：`src/tiktok/doomscroll.ts`、`src/tiktok/doomscroll-profile.ts`、`src/tiktok/coordinates.ts`、`src/devices/wda-remote.ts`、`src/scheduler/executor.ts`、`src/tiktok-plugin.ts`
@@ -41,7 +41,7 @@
 | 定时循环 + 可中断等待 | `doomscroll.ts` 的 `cancellableDelay` / SIGTERM | 可复用思路；新任务建议直接用 `TaskExecutionContext.automation.pause(ms, signal)` |
 | 坐标滑动 | `wda-remote.ts` 的 `swipe` / `performAction` | 直接复用；参数已支持任意 start/end/duration |
 | 设备解锁 | `WdaRemoteControl.unlock` | 需要暴露给任务；注意传递正确的 `passcodeKeypad` 档位 |
-| 启动 TikTok | `automation.activateApp(bundleId)` | 复用 |
+| 启动 TikTok | `automation.activateApp(bundleId)` | 仅勾选“自动打开 TikTok”时使用 |
 | 执行记录 / 停止 | `scheduler` + `/api/executions/:id/stop` | 复用；`supportsStop: true` |
 | 设备忙闲保护 | `activeExecution` + 手动操作 409 | 复用；发布页也要加“设备忙碌”判断 |
 | Doomscroll 的随机观看时长 | `doomscroll-profile.ts`：skimmer 1.5–4s、casual 4–9s、engaged 8–18s | **不复用**，新功能固定 5±2 秒 |
@@ -51,7 +51,7 @@
 **建议：新增独立任务 `autoscroll`，而不是给 Doomscroll 加模式。** 原因：
 
 - 两者的间隔模型、是否互动、历史语义都不同；混在一起会让 payload 和 UI 变复杂。
-- 新任务可以保持极简 payload，只存 `durationMinutes`；随机参数放在服务端常量，避免前端传入被篡改。
+- 新任务只存 `durationMinutes` 与 `openTikTok`；随机参数放在服务端常量。
 - 任务列表可以按类型区分“发布”和“刷视频”。
 
 > 产品上要避免两个相似入口共存：现有 Doomscroll 已经有“定时刷视频 + 点赞/收藏”的能力，只是 UI 被隐藏。建议二选一：
@@ -222,15 +222,15 @@ pressHold= U(80, 120) ms                         // 按下后短暂停顿再拖�
 
 ### 6.1 任务定义
 
-新增任务类型：`autoscroll`，版本 `1`。
+任务类型为 `autoscroll`。版本 `1` 保留旧任务自动打开 TikTok 的行为；新任务使用版本 `2`。
 
-Payload 只保留：
+版本 `2` 的 Payload：
 
 ```json
-{ "durationMinutes": 30 }
+{ "durationMinutes": 30, "openTikTok": false }
 ```
 
-随机参数不放 payload，放在服务端常量/配置里，便于统一调整，也避免前端伪造。
+`openTikTok` 默认为 `false`，从当前前台页面开始滑动；设为 `true` 时先打开 TikTok。随机参数不放 payload，放在服务端常量/配置里。
 
 任务定义建议：
 
@@ -238,8 +238,8 @@ Payload 只保留：
 | --- | --- |
 | `type` | `autoscroll` |
 | `displayName` | `自动刷视频` |
-| `validate` | `durationMinutes` 为 1–180 的整数 |
-| `summarize` | `自动刷视频 · 30 分钟（3–7 秒/次）` |
+| `validate` | `durationMinutes` 为 1–180 的整数；`openTikTok` 为布尔值，缺省为 `false` |
+| `summarize` | 标出“当前页面”或“自动打开 TikTok” |
 | `estimateDurationMs` | `durationMinutes * 60_000 + 30_000` |
 | `retryPolicy` | 不自动重试（`retryLimit: 0`）；重试可能造成重复会话 |
 | `supportsStop` | `true` |
@@ -250,7 +250,7 @@ Payload 只保留：
 
 1. 从 `context.device` / `registered` 读取屏幕尺寸与坐标档位。
 2. 解锁设备（如果已锁定）；失败则直接报错。
-3. `activateApp('com.zhiliaoapp.musically')`，等待 2–3 秒让 Feed 出现。
+3. 默认保持当前前台应用和页面；仅当 `openTikTok=true` 时调用 `activateApp('com.zhiliaoapp.musically')`，并等待 2–3 秒。
 4. 记录 `startedAt`，计算 `deadline = startedAt + durationMinutes * 60_000`。
 5. 循环：
    - 采样 `interval`，等待到下一次滑动时间；等待必须支持 `signal` 中断（`automation.pause(ms, signal)`）。
@@ -296,7 +296,7 @@ Payload 只保留：
 POST /api/devices/:udid/autoscroll
 Content-Type: application/json
 
-{ "durationMinutes": 30 }
+{ "durationMinutes": 30, "openTikTok": false }
 
 → 202 {
     "executionId": "…",
@@ -310,6 +310,7 @@ Content-Type: application/json
 - 设备存在、未禁用、在线；
 - 没有 `queued/running` 的执行；
 - `durationMinutes` 是 1–180 的整数；
+- `openTikTok` 如提供必须为布尔值，缺省为 `false`；
 - 失败返回 400/409 和中文原因。
 
 查询当前会话：
@@ -464,7 +465,7 @@ error             cancelled              stopping ──► stopped
 
 ## 13. 一句话版本
 
-**在设备详情页加一张“自动刷视频”卡片：选 1–180 分钟 → 启动一个 `autoscroll` 任务 → 任务每 `5s ±2s` 随机等待，然后用“Y 固定、X 随机、时长随机”的上滑手势切到下一条视频 → 到点或手动停止即结束；运行期间锁住该设备的手动操作和发布。**
+**在设备详情页选择 1–180 分钟，默认从手机当前页面开始刷；可选自动打开 TikTok。任务每 `5s ±2s` 随机等待，再上滑一次；到点或手动停止即结束。**
 
 
 ---
@@ -473,10 +474,10 @@ error             cancelled              stopping ──► stopped
 
 已落地：
 
-- 后端：`src/tiktok/autoscroll.ts`（采样/校验/日志解析）、`src/tiktok-plugin.ts` 的 `autoscroll@1` 任务与两个 API、`src/plugin.ts` / `src/scheduler/executor.ts` 的 `unlock/isLocked/screenSize`。
+- 后端：`src/tiktok/autoscroll.ts`（采样/校验/日志解析）、`src/tiktok-plugin.ts` 的 `autoscroll@1`（旧任务）和 `autoscroll@2`（当前页面/可选启动 TikTok）及两个 API、`src/plugin.ts` / `src/scheduler/executor.ts` 的 `unlock/isLocked/screenSize`。
 - 前端：`static/dashboard/templates/device.html` 的“自动刷视频”卡片、`static/dashboard/ts/autoscroll.ts` 的启动/停止/进度/错误处理。
 - API：`POST /api/devices/:udid/autoscroll`、`GET /api/devices/:udid/autoscroll/current`；停止复用 `/api/executions/:id/stop`。
-- 测试：`test/autoscroll.test.ts`、`test/autoscroll-api.test.ts`；全量 67 个测试通过。
+- 测试：`test/autoscroll.test.ts`、`test/autoscroll-api.test.ts`、`test/autoscroll-start-mode.test.ts` 覆盖参数与执行分支。
 
 真机备注：
 
